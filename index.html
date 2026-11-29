@@ -126,7 +126,7 @@ async function loadAds(){
    const rewardReady=!!x.reward_enabled&&Number(x.campaigns?.reward_per_view_bdt)>0;
    const media=isText?"":(video?'<video id="activeAdVideo" controls playsinline preload="metadata" src="'+safe(x.media_url)+'"></video>':'<img loading="lazy" decoding="async" src="'+safe(x.media_url)+'" alt="বিজ্ঞাপন">');
    const body=isText?'<p>'+safe(x.text_content||"")+'</p>':media+(x.text_content?'<p>'+safe(x.text_content)+'</p>':"");
-   const validLink=x.destination_url&&/^https?:\\/\\//i.test(x.destination_url);
+   const validLink=x.destination_url&&(x.destination_url.startsWith("https://")||x.destination_url.startsWith("http://"));
    const link=validLink?'<a class="btn secondary" href="'+safe(x.destination_url)+'" target="_blank" rel="noopener noreferrer">'+safe(x.cta_label||"বিস্তারিত দেখুন")+'</a>':"";
    const watchControl=rewardReady?'<button class="btn" id="startActiveAd">বিজ্ঞাপন দেখুন ও রিওয়ার্ড নিন</button>':'<p class="msg">বিজ্ঞাপনটি চালু আছে, তবে অ্যাডমিন এখনো এই বিজ্ঞাপনের রিওয়ার্ড চালু করেননি। তাই এটি দেখলে ব্যালেন্সে টাকা যোগ হবে না।</p>';
    box.innerHTML='<article class="ad"><span class="pill">'+safe(t.replaceAll("_"," "))+' · '+(index+1)+'/'+rows.length+'</span><h3>'+safe(x.title)+'</h3><p class="muted">'+safe(x.campaigns?.title)+'</p>'+body+'<div class="actions">'+link+'</div><p class="hint">দেখার সময়: '+Math.max(5,Number(x.duration_seconds)||10)+' সেকেন্ড'+(rewardReady?' · যাচাইকৃত হলে রিওয়ার্ড':' · রিওয়ার্ড বন্ধ')+'</p>'+watchControl+'<div id="adWatchMsg" class="hint"></div><button class="btn secondary" id="nextActiveAd" '+(index+1<rows.length?'':'disabled')+'>নেক্সট — পরবর্তী বিজ্ঞাপন</button></article>';

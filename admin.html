@@ -3,7 +3,7 @@
 <style>
 :root{font-family:system-ui,"Noto Sans Bengali",sans-serif;color:#18342b;background:#f2f7f4;--g:#087565;--d:#064c43;--line:#dbe7e0}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(120deg,var(--d),var(--g));color:#fff;padding:17px 16px}header strong{font-size:21px}header small{display:block;opacity:.8}.wrap{max-width:1100px;margin:auto;padding:16px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;margin:12px 0;box-shadow:0 5px 18px #153f3008}h2{font-size:20px;margin:0 0 8px}.muted{color:#66776f;font-size:13px}.field{margin:12px 0}.field label{display:block;font-weight:700;font-size:13px;margin-bottom:5px}.field input,.field select{width:100%;padding:12px;border:1px solid #cbdad2;border-radius:10px;font:inherit}.btn{border:0;border-radius:10px;background:var(--g);color:white;font-weight:700;padding:11px 14px;font:inherit;cursor:pointer}.btn.alt{background:#e9f3ee;color:var(--d)}.btn.red{background:#a83232}.btn:disabled{opacity:.5}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.row .btn{flex:1}.nav{display:grid;grid-template-columns:1fr;gap:8px;padding:8px 0}.nav button{width:100%;text-align:left;white-space:normal;border:1px solid var(--line);background:white;border-radius:10px;padding:13px 14px;font:inherit;font-weight:650;color:var(--d)}.nav button.active{background:var(--d);color:white;border-color:var(--d)}.hidden{display:none!important}.support-fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9999;width:56px;height:56px;border:0;border-radius:50%;background:#087565;color:#fff;box-shadow:0 5px 18px #0003;font-size:25px;display:none;align-items:center;justify-content:center;cursor:pointer}.support-fab.show{display:flex}.support-fab:focus-visible{outline:3px solid #f5c542;outline-offset:3px}.status{padding:11px;border-radius:10px;background:#edf5f0;margin-top:10px;font-size:13px;overflow-wrap:anywhere}.status.err{background:#fff0ef;color:#9b2727}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:#f4f8f5;border-radius:12px;padding:13px}.stat b{font-size:23px;display:block}.item{border-top:1px solid var(--line);padding:13px 0}.item:first-child{border-top:0}.item strong{display:block}.item p{font-size:13px;color:#65766e;margin:4px 0 9px;overflow-wrap:anywhere}.item .row{gap:7px}.item .btn{font-size:13px;padding:8px 10px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;border-bottom:1px solid var(--line);padding:9px;white-space:nowrap}.empty{color:#74847d;text-align:center;padding:22px}@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}.wrap{padding:10px}.panel{padding:14px}}
 </style><!-- ADVIEW_ADMIN_BUILD:2026-11-23-01 -->
-<meta name="adview-admin-build" content="2026-12-03-identity-recovery-01">
+<meta name="adview-admin-build" content="2026-12-03-readable-admin-logs-01">
 </head><body>
 <header><div class="wrap"><strong>AdView BD — ADMIN</strong><small>নিরাপদ প্রশাসনিক প্যানেল</small></div></header>
 <main class="wrap">
@@ -116,6 +116,28 @@ async function openAdCreator(){
 }
 async function openTab(tab){current=tab;if(tab==='locked_accounts'){await openLockedAccounts();return}$('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='overview'){await overview();return}if(tab==='ads'){await openAdCreator();return}if(tab==='package_purchase_requests'){await openPackageRequests();return}if(tab==='support'){await openSupportInbox();return}const c=config[tab];$('content').innerHTML='<h2>'+c.title+'</h2><div class="muted">সার্ভার থেকে সর্বশেষ রেকর্ড</div><div id="records" class="empty">লোড হচ্ছে…</div>';let q=supabase.from(tab).select(tab==='ads'?'id,title,campaign_id,duration_seconds,is_active,reward_enabled,campaigns(title,reward_per_view_bdt,total_budget_bdt,contracted_views)':c.cols.join(',')).order(tab==='withdrawal_requests'?'requested_at':'created_at',{ascending:false}).limit(100);if(tab==='ad_events')q=supabase.from(tab).select(c.cols.join(',')).order('event_at',{ascending:false}).limit(100);if(tab==='campaign_daily_reports')q=supabase.from(tab).select(c.cols.join(',')).order('report_date',{ascending:false}).limit(100);if(tab==='admin_audit_logs')q=supabase.from(tab).select(c.cols.join(',')).order('created_at',{ascending:false}).limit(100);
 const {data,error}=await q;if(error){$('records').textContent='তথ্য লোড হয়নি: '+error.message;return}if(!data?.length){$('records').textContent='এখনো কোনো রেকর্ড নেই।';return}
+if(tab==='admin_audit_logs'){
+ const actionNames={
+  package_purchase_approved:'প্যাকেজ কেনার আবেদন অনুমোদন করা হয়েছে',
+  package_purchase_rejected:'প্যাকেজ কেনার আবেদন বাতিল করা হয়েছে',
+  company_status_approved:'বিজ্ঞাপনদাতা অনুমোদিত হয়েছে',
+  company_status_rejected:'বিজ্ঞাপনদাতা আবেদন বাতিল হয়েছে',
+  approve_company_for_advertiser_testing:'বিজ্ঞাপনদাতাকে পরীক্ষার জন্য অনুমোদন',
+  campaign_status_approved:'ক্যাম্পেইন অনুমোদিত হয়েছে',
+  campaign_status_rejected:'ক্যাম্পেইন বাতিল হয়েছে',
+  withdrawal_paid:'উত্তোলনের টাকা পরিশোধ করা হয়েছে',
+  withdrawal_rejected:'টাকা উত্তোলনের আবেদন বাতিল হয়েছে',
+  locked_account_recovery_approved:'লক অ্যাকাউন্ট রিকভারি অনুমোদিত',
+  locked_account_recovery_rejected:'লক অ্যাকাউন্ট রিকভারি বাতিল',
+  phone_account_unlocked:'ইউজারের অ্যাকাউন্ট আনলক করা হয়েছে'
+ };
+ const tableNames={package_purchase_requests:'প্যাকেজ কেনার আবেদন',companies:'বিজ্ঞাপনদাতা',campaigns:'ক্যাম্পেইন',withdrawal_requests:'টাকা উত্তোলনের আবেদন',locked_account_recovery_requests:'অ্যাকাউন্ট রিকভারি আবেদন',profiles:'ইউজার অ্যাকাউন্ট'};
+ const keyNames={user_id:'ইউজার আইডি',package_id:'প্যাকেজ আইডি',note:'অ্যাডমিনের নোট',reason:'কারণ',amount_bdt:'টাকার পরিমাণ',status:'অবস্থা'};
+ const shortId=v=>{const x=String(v??'');return x.length>18?x.slice(0,8)+'…'+x.slice(-4):x};
+ const detailText=d=>{if(!d||typeof d!=='object')return 'অতিরিক্ত তথ্য নেই';const entries=Object.entries(d);if(!entries.length)return 'অতিরিক্ত তথ্য নেই';return entries.map(([k,v])=>'<div><b>'+safe(keyNames[k]||k.replaceAll('_',' '))+':</b> '+safe(typeof v==='object'?JSON.stringify(v):(['user_id','package_id'].includes(k)?shortId(v):v))+'</div>').join('')};
+ $('records').innerHTML=data.map(row=>{const action=actionNames[row.action]||String(row.action||'অন্যান্য কার্যক্রম').replaceAll('_',' ');return '<article class="item"><strong>'+safe(action)+'</strong><p><b>কোন বিষয়ে:</b> '+safe(tableNames[row.target_table]||String(row.target_table||'').replaceAll('_',' '))+'<br><b>রেকর্ড নম্বর:</b> '+safe(shortId(row.target_id))+'<br><b>সময়:</b> '+safe(row.created_at?new Date(row.created_at).toLocaleString('bn-BD'):'—')+'</p><div class="muted">'+detailText(row.details)+'</div></article>'}).join('');
+ return;
+}
 let adViewCounts={};
 if(tab==='ads'){
  const ids=data.map(x=>x.id);

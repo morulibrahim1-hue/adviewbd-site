@@ -63,10 +63,11 @@ async function openLockedAccounts(){
  $('content').innerHTML='<h2>লক করা অ্যাকাউন্ট</h2><p class="muted">টানা ৩ বার ভুল পাসওয়ার্ড দিলে অ্যাকাউন্ট এখানে দেখা যাবে। আনলক করলে ব্যবহারকারী আবার লগইন করতে পারবেন।</p><div id="lockedRecords" class="empty">লোড হচ্ছে…</div>';
  const {data,error}=await supabase.functions.invoke('admin-ops',{body:{action:'locked_accounts'}});
  if(error){$('lockedRecords').textContent='তথ্য লোড হয়নি: '+error.message;return}
- const accounts=error?[]:(data?.accounts||[]),profiles=data?.profiles||[];
- if(!accounts.length){$('lockedRecords').textContent='এখন কোনো অ্যাকাউন্ট লক করা নেই।';return}
- const pm=new Map((profiles||[]).map(x=>[x.id,x]));
- $('lockedRecords').innerHTML=accounts.map(x=>{const p=pm.get(x.user_id)||{};return '<article class="item"><b>'+safe(p.display_name||'ইউজার')+'</b><p>ইউজার ID: '+safe(String(p.public_user_id||'—').padStart(6,'0'))+'<br>মোবাইল: '+safe(x.phone_e164)+'<br>ভুল চেষ্টা: '+safe(x.failed_attempts)+'<br>লক হয়েছে: '+safe(new Date(x.locked_at).toLocaleString('bn-BD'))+'</p><button class="btn" data-unlock-phone="'+safe(x.user_id)+'">অ্যাডমিন অনুমতিতে আনলক করুন</button></article>'}).join('');
+ const accounts=data?.accounts||[],profiles=data?.profiles||[],requests=data?.requests||[],requestProfiles=data?.request_profiles||[];
+ const pm=new Map([...profiles,...requestProfiles].map(x=>[x.id,x]));
+ const requestHtml=requests.length?'<h3>ইউজারের আনলক অনুরোধ</h3>'+requests.map(x=>{const p=pm.get(x.user_id)||{};return '<article class="item"><b>'+safe(p.display_name||'ইউজার')+' · User ID: '+safe(String(p.public_user_id||'—').padStart(6,'0'))+'</b><p>মোবাইল: '+safe(x.phone_e164)+'<br>সমস্যা: '+safe(x.message)+'<br>সময়: '+safe(new Date(x.created_at).toLocaleString('bn-BD'))+'</p><button class="btn" data-unlock-phone="'+safe(x.user_id)+'">যাচাই করে অ্যাকাউন্ট আনলক করুন</button></article>'}).join(''):'<p class="muted">নতুন আনলক অনুরোধ নেই।</p>';
+ const accountHtml=accounts.length?'<h3>লক করা অ্যাকাউন্ট</h3>'+accounts.map(x=>{const p=pm.get(x.user_id)||{};return '<article class="item"><b>'+safe(p.display_name||'ইউজার')+'</b><p>ইউজার ID: '+safe(String(p.public_user_id||'—').padStart(6,'0'))+'<br>মোবাইল: '+safe(x.phone_e164)+'<br>ভুল চেষ্টা: '+safe(x.failed_attempts)+'<br>লক হয়েছে: '+safe(new Date(x.locked_at).toLocaleString('bn-BD'))+'</p><button class="btn" data-unlock-phone="'+safe(x.user_id)+'">অ্যাডমিন অনুমতিতে আনলক করুন</button></article>'}).join(''):'<p class="muted">এখন কোনো অ্যাকাউন্ট লক করা নেই।</p>';
+ $('lockedRecords').innerHTML=requestHtml+accountHtml;
  $('lockedRecords').querySelectorAll('[data-unlock-phone]').forEach(b=>b.onclick=async()=>{if(!confirm('এই অ্যাকাউন্টটি আনলক করবেন?'))return;b.disabled=true;try{const {error}=await supabase.functions.invoke('admin-ops',{body:{action:'unlock_phone_account',user_id:b.dataset.unlockPhone}});if(error)throw error;msg('appmsg','অ্যাকাউন্ট আনলক করা হয়েছে।');await openLockedAccounts()}catch(e){b.disabled=false;msg('appmsg','আনলক হয়নি: '+e.message,true)}});
 }
 async function openAdCreator(){

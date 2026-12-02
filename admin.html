@@ -114,7 +114,7 @@ async function openAdCreator(){
   }catch(e){msg('adCreateMsg','বিজ্ঞাপন তৈরি হয়নি: '+e.message,true);$('saveVideoAd').disabled=false}
  };
 }
-async function openTab(tab){current=tab;if(tab==='locked_accounts'){await openLockedAccounts();return}$('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='overview'){await overview();return}if(tab==='ads'){await openAdCreator();return}if(tab==='package_purchase_requests'){await openPackageRequests();return}if(tab==='support'){await openSupportInbox();return}const c=config[tab];$('content').innerHTML='<h2>'+c.title+'</h2><div class="muted">সার্ভার থেকে সর্বশেষ রেকর্ড</div><div id="records" class="empty">লোড হচ্ছে…</div>';let q=supabase.from(tab).select(tab==='ads'?'id,title,campaign_id,duration_seconds,is_active,reward_enabled,campaigns(title,reward_per_view_bdt,total_budget_bdt,contracted_views)':c.cols.join(',')).order(tab==='withdrawal_requests'?'requested_at':'created_at',{ascending:false}).limit(100);if(tab==='ad_events')q=supabase.from(tab).select(c.cols.join(',')).order('event_at',{ascending:false}).limit(100);if(tab==='campaign_daily_reports')q=supabase.from(tab).select(c.cols.join(',')).order('report_date',{ascending:false}).limit(100);if(tab==='admin_audit_logs')q=supabase.from(tab).select(c.cols.join(',')).order('created_at',{ascending:false}).limit(100);
+async function openTab(tab){current=tab;if(tab==='locked_accounts'){await openLockedAccounts();return}$('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='overview'){await overview();return}if(tab==='ads'){await openAdCreator();return}if(tab==='profiles'){await openUserAccounts();return}if(tab==='package_purchase_requests'){await openPackageRequests();return}if(tab==='support'){await openSupportInbox();return}const c=config[tab];$('content').innerHTML='<h2>'+c.title+'</h2><div class="muted">সার্ভার থেকে সর্বশেষ রেকর্ড</div><div id="records" class="empty">লোড হচ্ছে…</div>';let q=supabase.from(tab).select(tab==='ads'?'id,title,campaign_id,duration_seconds,is_active,reward_enabled,campaigns(title,reward_per_view_bdt,total_budget_bdt,contracted_views)':c.cols.join(',')).order(tab==='withdrawal_requests'?'requested_at':'created_at',{ascending:false}).limit(100);if(tab==='ad_events')q=supabase.from(tab).select(c.cols.join(',')).order('event_at',{ascending:false}).limit(100);if(tab==='campaign_daily_reports')q=supabase.from(tab).select(c.cols.join(',')).order('report_date',{ascending:false}).limit(100);if(tab==='admin_audit_logs')q=supabase.from(tab).select(c.cols.join(',')).order('created_at',{ascending:false}).limit(100);
 const {data,error}=await q;if(error){$('records').textContent='তথ্য লোড হয়নি: '+error.message;return}if(!data?.length){$('records').textContent='এখনো কোনো রেকর্ড নেই।';return}
 if(tab==='admin_audit_logs'){
  const actionNames={
@@ -170,6 +170,32 @@ async function openSupportChat(id,conversation){
 }
 async function renderSupportMessages(){const {data,error}=await supabase.from('support_messages').select('sender_role,message,created_at').eq('conversation_id',activeSupportId).order('created_at');if(error){$('supportMessages').textContent='মেসেজ লোড হয়নি: '+error.message;return}$('supportMessages').innerHTML=data?.length?data.map(m=>'<div class="msg"><b>'+(m.sender_role==='admin'?'আপনি (Admin)':'ইউজার')+'</b><br>'+safe(m.message)+'<div class="muted">'+safe(new Date(m.created_at).toLocaleString('bn-BD'))+'</div></div>').join(''):'কোনো মেসেজ নেই।';$('supportMessages').scrollTop=$('supportMessages').scrollHeight}
 async function sendSupportReply(){try{const message=$('supportReply').value.trim();if(!message)throw Error('উত্তর লিখুন।');const {error}=await supabase.from('support_messages').insert({conversation_id:activeSupportId,sender_id:user.id,sender_role:'admin',message});if(error)throw error;$('supportReply').value='';await renderSupportMessages()}catch(e){msg('appmsg','উত্তর পাঠানো যায়নি: '+e.message,true)}}
+
+async function openUserAccounts(){
+ $('content').innerHTML='<h2>ব্যবহারকারী অ্যাকাউন্ট</h2><p class="muted">অ্যাকাউন্ট সাময়িকভাবে বন্ধ করলে ইউজার লগইন করতে পারবে না। ব্যালেন্স, প্যাকেজ ও লেনদেনের রেকর্ড অক্ষত থাকবে।</p><div class="row"><button class="btn alt" id="refreshUsers">রিফ্রেশ</button></div><div id="userRecords" class="empty">লোড হচ্ছে…</div>';
+ $('refreshUsers').onclick=openUserAccounts;
+ const {data,error}=await supabase.functions.invoke('admin-ops',{body:{action:'manage_accounts'}});
+ if(error){$('userRecords').textContent='ইউজার তালিকা লোড হয়নি: '+error.message;return}
+ const rows=data?.accounts||[];
+ if(!rows.length){$('userRecords').textContent='কোনো ইউজার পাওয়া যায়নি।';return}
+ $('userRecords').innerHTML=rows.map(x=>{
+  const suspended=!!x.banned_until&&new Date(x.banned_until)>new Date();
+  const id=String(x.public_user_id||'—').padStart(6,'0');
+  const contact=x.phone||x.email||'যোগাযোগের তথ্য নেই';
+  return '<article class="item"><strong>'+safe(x.display_name||'নাম দেওয়া হয়নি')+' · User ID: '+safe(id)+'</strong><p>যোগাযোগ: '+safe(contact)+'<br>অ্যাকাউন্টের ধরন: '+safe(x.account_type)+'<br>তৈরি: '+safe(x.created_at?new Date(x.created_at).toLocaleString('bn-BD'):'—')+'<br>অবস্থা: <b style="color:'+(suspended?'#a83232':'#087565')+'">'+(suspended?'বন্ধ':'চালু')+'</b>'+(suspended?'<br>বন্ধের মেয়াদ: '+safe(new Date(x.banned_until).toLocaleString('bn-BD')):'')+'</p>'+(x.account_type==='admin'?'<span class="muted">অ্যাডমিন অ্যাকাউন্ট সুরক্ষিত</span>':'<button class="btn '+(suspended?'alt':'red')+'" data-user-access="'+(suspended?'restore':'suspend')+'" data-user-id="'+safe(x.id)+'">'+(suspended?'অ্যাকাউন্ট চালু করুন':'অ্যাকাউন্ট বন্ধ করুন')+'</button>')+'</article>';
+ }).join('');
+ $('userRecords').querySelectorAll('[data-user-access]').forEach(b=>b.onclick=async()=>{
+  const mode=b.dataset.userAccess,uid=b.dataset.userId;
+  const promptText=mode==='suspend'?'এই ইউজারের অ্যাকাউন্ট বন্ধ করবেন? সে আর লগইন করতে পারবে না। ব্যালেন্স ও রেকর্ড থাকবে।':'এই ইউজারের অ্যাকাউন্ট আবার চালু করবেন?';
+  if(!confirm(promptText))return;
+  b.disabled=true;
+  const {data:result,error:actionError}=await supabase.functions.invoke('admin-ops',{body:{action:'set_account_access',user_id:uid,mode}});
+  if(actionError||result?.error){msg('appmsg','অ্যাকাউন্ট পরিবর্তন হয়নি: '+(actionError?.message||result.error),true);b.disabled=false;return}
+  msg('appmsg',mode==='suspend'?'ইউজারের অ্যাকাউন্ট বন্ধ করা হয়েছে।':'ইউজারের অ্যাকাউন্ট আবার চালু করা হয়েছে।');
+  await openUserAccounts();await loadStats();
+ });
+}
+
 async function openPackageRequests(){
  $('content').innerHTML='<h2>প্যাকেজ কেনার আবেদন</h2><p class="muted">ইউজারের পেমেন্ট তথ্য যাচাই করে অনুমোদন বা প্রত্যাখ্যান করুন। অনুমোদন করলে প্যাকেজ স্বয়ংক্রিয়ভাবে চালু হবে।</p><div id="packageRecords" class="empty">লোড হচ্ছে…</div>';
  const {data,error}=await supabase.from('package_purchase_requests').select('id,user_id,package_price_bdt,payment_method,sender_number,transaction_id,status,requested_at,admin_note,membership_packages(name,code)').order('requested_at',{ascending:false}).limit(100);

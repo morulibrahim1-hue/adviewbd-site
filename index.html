@@ -58,6 +58,7 @@ function setupUserPages(){
  const root=$("viewerPage");
  if(root.dataset.pagesReady==="yes")return;
  const home=root.querySelector("#homeDashboard");
+ if(home){home.classList.remove("user-subpage","active");home.removeAttribute("data-subpage");}
  const cards=[...root.children].filter(el=>el.classList.contains("card"));
  const find=id=>cards.find(c=>c.id===id||c.querySelector("#"+id));
  const packageCard=find("homePackages");
@@ -92,7 +93,7 @@ function setupUserPages(){
   if(group.id!=="packages"){
    const back=document.createElement("button");
    back.type="button";back.className="subpage-back";back.setAttribute("aria-label","প্যাকেজে ফিরে যান");back.textContent="←";
-   back.onclick=()=>showUserPage("home");head.append(back);
+   back.onclick=()=>showUserPage("packages");head.append(back);
   }else{
    const spacer=document.createElement("span");spacer.style.width="42px";head.append(spacer);
   }

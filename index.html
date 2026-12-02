@@ -18,7 +18,7 @@
 </section>
 <div class="card"><h2>আপনার অ্যাকাউন্ট</h2><div class="row"><div><span class="hint">আপনার User ID</span><h2 id="publicUserId">লোড হচ্ছে…</h2></div><button class="btn secondary" id="copyPublicUserId" type="button">ID কপি করুন</button></div><div class="hint">সাপোর্টে যোগাযোগের সময় এই ID বলবেন।</div></div>
 <div class="card" id="supportCard"><h2>লাইভ সাপোর্ট</h2><p class="hint">পেমেন্ট, প্যাকেজ বা অ্যাকাউন্টের সমস্যা হলে এখানে লিখুন। আপনার User ID স্বয়ংক্রিয়ভাবে যুক্ত হবে।</p><div id="supportThread" class="ad" style="max-height:300px;overflow:auto">সাপোর্ট লোড হচ্ছে…</div><textarea id="supportText" rows="3" maxlength="4000" placeholder="আপনার সমস্যাটি লিখুন…"></textarea><button class="btn" id="sendSupport">মেসেজ পাঠান</button><div id="supportMsg" class="hint"></div></div>
-<div class="card"><h2>আপনার প্যাকেজ বেছে নিন</h2><p class="hint">একটি প্যাকেজ চালু করে বিজ্ঞাপন দেখা শুরু করুন। Free Package-এ আয় কম; আয় হবে কেবল যাচাইকৃত বিজ্ঞাপন দেখার ভিত্তিতে।</p><div id="homePackages" class="grid">প্যাকেজ লোড হচ্ছে…</div><div id="homePackageMsg"></div></div>
+<div class="card"><h2>আপনার প্যাকেজ বেছে নিন</h2><p class="hint">একটি প্যাকেজ চালু করে বিজ্ঞাপন দেখা শুরু করুন। Diamond, Platinum, Golden ও Silver প্যাকেজ থেকে আপনার পছন্দ বেছে নিন। আয় হবে কেবল যাচাইকৃত বিজ্ঞাপন দেখার ভিত্তিতে।</p><div id="homePackages" class="grid">প্যাকেজ লোড হচ্ছে…</div><div id="homePackageMsg"></div></div>
 
 <div class="card"><h2>আমার ওয়ালেট</h2><div class="grid"><div class="stat"><span class="muted">উত্তোলনযোগ্য</span><b id="available">৳0</b></div><div class="stat"><span class="muted">প্রক্রিয়াধীন</span><b id="pending">৳0</b></div></div><p class="hint">শুধু সার্ভার-যাচাইকৃত সম্পন্ন বিজ্ঞাপনের রিওয়ার্ড যোগ হবে।</p></div><div class="card"><h2>বন্ধুকে আমন্ত্রণ জানান</h2><p class="hint">আপনার লিংক দিয়ে নতুন সদস্য নিবন্ধন করলে রেফারেল হিসেবে যুক্ত হবে।</p><div class="grid"><div class="stat"><span class="muted">আপনার রেফারেল কোড</span><b id="myReferralCode">লোড হচ্ছে…</b><button class="btn secondary" id="copyReferralCode" type="button" style="margin-top:8px">রেফার কোড কপি করুন</button></div><div class="stat"><span class="muted">আপনার মাধ্যমে যোগ দিয়েছেন</span><b id="referralCount">০</b></div></div><input id="myReferralLink" readonly aria-label="আপনার রেফারেল লিংক" title="লিংকে চাপ দিলে খুলবে" style="cursor:pointer"><div class="actions"><button class="btn" id="openReferralLink" type="button">রেফার লিংক খুলুন</button><button class="btn secondary" id="shareReferral" type="button">লিংক শেয়ার করুন</button></div><div id="referralMsg" class="hint"></div></div>
 <div class="card"><div class="row"><h2>চলমান বিজ্ঞাপন</h2><button class="btn secondary" id="refreshAds">রিফ্রেশ</button></div><div id="ads"><p class="muted">বিজ্ঞাপন লোড হচ্ছে…</p></div></div>
@@ -114,7 +114,7 @@ $("shareReferral").onclick=async()=>{try{const link=referralUrl();if(navigator.s
 async function loadHomePackages(){
  const box=$("homePackages");
  try{
-  const [packageResult,subscriptionResult]=await Promise.all([db.from("membership_packages").select("id,code,name,price_bdt,reward_per_verified_ad_bdt,daily_ad_limit,is_active,display_order").order("display_order"),db.from("user_package_subscriptions").select("id,status,activated_at,expires_at,membership_packages(code,name)").eq("user_id",user.id).eq("status","active").order("activated_at",{ascending:false}).limit(10)]);const {data:rows,error}=packageResult;if(error)throw error;const {data:subs,error:se}=subscriptionResult;if(se)throw se;
+  const [packageResult,subscriptionResult]=await Promise.all([db.from("membership_packages").select("id,code,name,price_bdt,reward_per_verified_ad_bdt,daily_ad_limit,is_active,display_order").eq("is_active",true).order("display_order"),db.from("user_package_subscriptions").select("id,status,activated_at,expires_at,membership_packages(code,name)").eq("user_id",user.id).eq("status","active").order("activated_at",{ascending:false}).limit(10)]);const {data:rows,error}=packageResult;if(error)throw error;const {data:subs,error:se}=subscriptionResult;if(se)throw se;
   const now=Date.now(),valid=(subs||[]).filter(x=>!x.expires_at||new Date(x.expires_at).getTime()>now),current=valid[0],currentPkg=Array.isArray(current?.membership_packages)?current.membership_packages[0]:current?.membership_packages;
   const trial=valid.find(x=>(Array.isArray(x.membership_packages)?x.membership_packages[0]:x.membership_packages)?.code==="free");
   box.innerHTML=(rows||[]).map(p=>{
@@ -163,7 +163,7 @@ async function loadViewer(){
  try{
   const [pidR,packagesR,subsR,profileR,refCountR,walletR,txR]=await Promise.all([
    db.rpc("get_my_adview_public_id"),
-   db.from("membership_packages").select("id,code,name,price_bdt,reward_per_verified_ad_bdt,daily_ad_limit,is_active,display_order").order("display_order"),
+   db.from("membership_packages").select("id,code,name,price_bdt,reward_per_verified_ad_bdt,daily_ad_limit,is_active,display_order").eq("is_active",true).order("display_order"),
    db.from("user_package_subscriptions").select("id,status,activated_at,expires_at,membership_packages(code,name)").eq("user_id",user.id).eq("status","active").order("activated_at",{ascending:false}).limit(10),
    db.from("profiles").select("referral_code").eq("id",user.id).single(),
    db.rpc("get_my_referral_count"),

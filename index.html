@@ -114,17 +114,14 @@ $("shareReferral").onclick=async()=>{try{const link=referralUrl();if(navigator.s
 async function loadHomePackages(){
  const box=$("homePackages");
  try{
-  const [packageResult,subscriptionResult]=await Promise.all([db.from("membership_packages").select("id,code,name,price_bdt,reward_per_verified_ad_bdt,daily_ad_limit,is_active,display_order").eq("is_active",true).order("display_order"),db.from("user_package_subscriptions").select("id,status,activated_at,expires_at,membership_packages(code,name)").eq("user_id",user.id).eq("status","active").order("activated_at",{ascending:false}).limit(10)]);const {data:rows,error}=packageResult;if(error)throw error;const {data:subs,error:se}=subscriptionResult;if(se)throw se;
+  const [packageResult,subscriptionResult]=await Promise.all([db.from("membership_packages").select("id,code,name,price_bdt,reward_per_verified_ad_bdt,daily_ad_limit,is_active,display_order").eq("is_active",true).neq("code","free").order("display_order"),db.from("user_package_subscriptions").select("id,status,activated_at,expires_at,membership_packages(code,name)").eq("user_id",user.id).eq("status","active").order("activated_at",{ascending:false}).limit(10)]);const {data:rows,error}=packageResult;if(error)throw error;const {data:subs,error:se}=subscriptionResult;if(se)throw se;
   const now=Date.now(),valid=(subs||[]).filter(x=>!x.expires_at||new Date(x.expires_at).getTime()>now),current=valid[0],currentPkg=Array.isArray(current?.membership_packages)?current.membership_packages[0]:current?.membership_packages;
-  const trial=valid.find(x=>(Array.isArray(x.membership_packages)?x.membership_packages[0]:x.membership_packages)?.code==="free");
   box.innerHTML=(rows||[]).map(p=>{
    const free=p.code==="free",active=currentPkg?.code===p.code,price=Number(p.price_bdt);
    const status=free?(trial?'<span class="pill">৩০ দিনের ফ্রি ট্রায়াল চালু</span>':'<span class="pill">ফ্রি ট্রায়াল শেষ / প্যাকেজ কিনুন</span>'):(active?'<span class="pill">আপনার বর্তমান প্যাকেজ</span>':(!p.is_active?'<span class="pill">এখনো চালু হয়নি</span>':(price>0?'<a class="btn" href="./packages.html?package='+encodeURIComponent(p.id)+'" style="display:inline-block;text-decoration:none">পেমেন্ট করুন</a>':'<span class="pill">দাম নির্ধারণাধীন</span>')));
    return '<div class="ad"><h3>'+safe(p.name)+'</h3><b>'+(free?"প্রথম ৩০ দিন ফ্রি":(price>0?"৳"+price.toFixed(2):"দাম নির্ধারণাধীন"))+'</b><p class="hint">'+(free?"নতুন অ্যাকাউন্টের দিন থেকে একটানা ৩০ দিন ব্যবহার করা যাবে।":"যাচাইকৃত বিজ্ঞাপনপ্রতি সর্বোচ্চ "+money(p.reward_per_verified_ad_bdt))+'<br>দৈনিক বিজ্ঞাপন সীমা: '+p.daily_ad_limit+'</p>'+status+'</div>';
   }).join("")||"প্যাকেজ এখনো চালু নেই।";
-  $("homeSummaryPackage").textContent=currentPkg?.name||(trial?"Free Package":"কোনো প্যাকেজ চালু নেই");
-  if(trial?.expires_at)msg("homePackageMsg","আপনার ৩০ দিনের ফ্রি ব্যবহার চালু আছে। শেষ হবে: "+new Date(trial.expires_at).toLocaleString("bn-BD"));
-  else if((subs||[]).some(x=>x.expires_at&&new Date(x.expires_at).getTime()<=now))msg("homePackageMsg","আপনার ফ্রি প্যাকেজের ৩০ দিন শেষ হয়েছে। আবার ব্যবহার করতে প্যাকেজ কিনুন।");
+  $("homeSummaryPackage").textContent=currentPkg?.name||"কোনো প্যাকেজ চালু নেই";
  }catch(e){box.textContent="প্যাকেজ লোড হয়নি: "+e.message}
 }
 async function loadAds(){
@@ -163,7 +160,7 @@ async function loadViewer(){
  try{
   const [pidR,packagesR,subsR,profileR,refCountR,walletR,txR]=await Promise.all([
    db.rpc("get_my_adview_public_id"),
-   db.from("membership_packages").select("id,code,name,price_bdt,reward_per_verified_ad_bdt,daily_ad_limit,is_active,display_order").eq("is_active",true).order("display_order"),
+   db.from("membership_packages").select("id,code,name,price_bdt,reward_per_verified_ad_bdt,daily_ad_limit,is_active,display_order").eq("is_active",true).neq("code","free").order("display_order"),
    db.from("user_package_subscriptions").select("id,status,activated_at,expires_at,membership_packages(code,name)").eq("user_id",user.id).eq("status","active").order("activated_at",{ascending:false}).limit(10),
    db.from("profiles").select("referral_code").eq("id",user.id).single(),
    db.rpc("get_my_referral_count"),
@@ -172,12 +169,11 @@ async function loadViewer(){
   ]);
   for(const result of [pidR,packagesR,subsR,profileR,refCountR,walletR,txR]){if(result.error)throw result.error;}
   $("publicUserId").textContent=pidR.data||"—";
-  const rows=packagesR.data||[],subs=subsR.data||[],now=Date.now(),valid=subs.filter(x=>!x.expires_at||new Date(x.expires_at).getTime()>now),current=valid[0],currentPkg=Array.isArray(current?.membership_packages)?current.membership_packages[0]:current?.membership_packages,trial=valid.find(x=>(Array.isArray(x.membership_packages)?x.membership_packages[0]:x.membership_packages)?.code==="free");
-  $("homeSummaryPackage").textContent=currentPkg?.name||(trial?"Free Package":"কোনো প্যাকেজ চালু নেই");
+  const rows=(packagesR.data||[]).filter(p=>p.code!=="free"),subs=subsR.data||[],now=Date.now(),valid=subs.filter(x=>!x.expires_at||new Date(x.expires_at).getTime()>now),current=valid[0],currentPkg=Array.isArray(current?.membership_packages)?current.membership_packages[0]:current?.membership_packages;
+  $("homeSummaryPackage").textContent=currentPkg?.name||"কোনো প্যাকেজ চালু নেই";
   const txRows=txR.data||[];
   $("transactions").innerHTML=txRows.length?txRows.map(t=>'<div class="ad"><b>'+safe(t.description||t.transaction_type||"লেনদেন")+'</b><div class="hint">'+safe(t.status||"")+(t.created_at?" · "+safe(new Date(t.created_at).toLocaleString("bn-BD")):"")+'</div><b>'+money(t.amount_bdt)+'</b></div>').join(""):"এখনো কোনো লেনদেন নেই।";
-  $("homePackages").innerHTML=rows.map(p=>{const free=p.code==="free",active=currentPkg?.code===p.code,price=Number(p.price_bdt),status=free?(trial?'<span class="pill">৩০ দিনের ফ্রি ট্রায়াল চালু</span>':'<span class="pill">ফ্রি ট্রায়াল শেষ / প্যাকেজ কিনুন</span>'):(active?'<span class="pill">আপনার বর্তমান প্যাকেজ</span>':(!p.is_active?'<span class="pill">এখনো চালু হয়নি</span>':(price>0?'<a class="btn" href="./packages.html?package='+encodeURIComponent(p.id)+'" style="display:inline-block;text-decoration:none">পেমেন্ট করুন</a>':'<span class="pill">দাম নির্ধারণাধীন</span>')));return '<div class="ad"><h3>'+safe(p.name)+'</h3><b>'+(free?"প্রথম ৩০ দিন ফ্রি":(price>0?"৳"+price.toFixed(2):"দাম নির্ধারণাধীন"))+'</b><p class="hint">'+(free?"নতুন অ্যাকাউন্টের দিন থেকে একটানা ৩০ দিন ব্যবহার করা যাবে।":"যাচাইকৃত বিজ্ঞাপনপ্রতি সর্বোচ্চ "+money(p.reward_per_verified_ad_bdt))+'<br>দৈনিক বিজ্ঞাপন সীমা: '+p.daily_ad_limit+'</p>'+status+'</div>'}).join("")||"প্যাকেজ এখনো চালু নেই。";
-  if(trial?.expires_at)msg("homePackageMsg","আপনার ৩০ দিনের ফ্রি ব্যবহার চালু আছে। শেষ হবে: "+new Date(trial.expires_at).toLocaleString("bn-BD"));else if(subs.some(x=>x.expires_at&&new Date(x.expires_at).getTime()<=now))msg("homePackageMsg","আপনার ফ্রি প্যাকেজের ৩০ দিন শেষ হয়েছে। আবার ব্যবহার করতে প্যাকেজ কিনুন।");
+  $("homePackages").innerHTML=rows.map(p=>{const active=currentPkg?.code===p.code,price=Number(p.price_bdt),status=active?'<span class="pill">আপনার বর্তমান প্যাকেজ</span>':(!p.is_active?'<span class="pill">এখনো চালু হয়নি</span>':(price>0?'<a class="btn" href="./packages.html?package='+encodeURIComponent(p.id)+'" style="display:inline-block;text-decoration:none">পেমেন্ট করুন</a>':'<span class="pill">দাম নির্ধারণাধীন</span>'));return '<div class="ad"><h3>'+safe(p.name)+'</h3><b>'+(price>0?"৳"+price.toFixed(2):"দাম নির্ধারণাধীন") +'</b><p class="hint">যাচাইকৃত বিজ্ঞাপনপ্রতি সর্বোচ্চ '+money(p.reward_per_verified_ad_bdt)+'<br>দৈনিক বিজ্ঞাপন সীমা: '+p.daily_ad_limit+'</p>'+status+'</div>'}).join("")||"প্যাকেজ এখনো চালু নেই।";
   const profile=profileR.data;const code=profile?.referral_code||"";$("myReferralCode").textContent=code;$("myReferralLink").value=URL+"/functions/v1/adview-portal?ref="+encodeURIComponent(code);$("referralCount").textContent=String(refCountR.data||0);
   $("available").textContent=money(walletR.data?.available_balance_bdt);$("pending").textContent=money(walletR.data?.pending_balance_bdt);setHeaderBalance(walletR.data?.available_balance_bdt);$("homeSummaryBalance").textContent=money(walletR.data?.available_balance_bdt);
 }catch(e){msg("walletMsg","অ্যাকাউন্টের কিছু তথ্য লোড হয়নি: "+e.message,true)}

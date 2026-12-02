@@ -5,7 +5,7 @@
 @media(max-width:600px){header{padding:14px 12px}.header-wallet{padding:7px 9px}.header-wallet b{font-size:14px}.header-wallet small{font-size:9px}header h1{font-size:22px}.wrap{padding:9px}.card{padding:12px;margin:9px 0;border-radius:13px}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#nav{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button,.btn{min-height:44px;padding:11px 10px;font-size:14px}.row{align-items:stretch}.row>*{min-width:0}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.actions button{min-width:0;flex-basis:100%}input,select,textarea{font-size:16px}.stat b{font-size:19px}}@media(max-width:360px){.grid{grid-template-columns:1fr}.tabs button{font-size:12px;padding:10px 6px}}.user-subpage{display:none}.user-subpage.active{display:block}.subpage-head{display:flex;align-items:center;gap:10px;margin:8px 0 12px}.subpage-back{border:0;border-radius:50%;width:42px;height:42px;flex:0 0 42px;background:#e4efea;color:#145443;font-size:24px;font-weight:700;cursor:pointer}.subpage-title{font-size:17px;font-weight:750}.balance-highlight{border:1px solid #cfe5da;background:#edf7f1}.balance-highlight .stat b{font-size:24px}#nav button{flex:1;min-width:0}#nav{display:flex;gap:6px;flex-wrap:wrap}@media(max-width:600px){#nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.subpage-head{margin:6px 0 10px}} .adview-promo-banner{max-width:850px;margin:14px auto;padding:0 14px}.adview-promo-banner img{display:block;width:100%;height:auto;max-height:900px;object-fit:contain;border-radius:16px;box-shadow:0 5px 22px #1238}@media(max-width:600px){.adview-promo-banner{margin:9px auto;padding:0 9px}.adview-promo-banner img{border-radius:12px}}
 </style><meta name="adview-user-build" content="2026-12-02-banner-repair-02">
 </head><body><header><div class="wrap"><div class="header-top"><div><h1>AdView BD</h1><p>বিজ্ঞাপন দেখুন • যাচাইকৃত রিওয়ার্ড • স্বচ্ছ ক্যাম্পেইন রিপোর্ট</p></div><button id="logout" class="btn secondary hidden" type="button" style="background:#ffffff;color:#075b49;padding:8px 10px">লগআউট</button><button id="headerWallet" class="header-wallet hidden" type="button" aria-label="আমার ব্যালেন্স"><span class="wallet-icon">৳</span><span><small>আমার ব্যালেন্স</small><b id="headerBalance">৳০.০০</b></span></button></div></div></header>
-<section class="adview-promo-banner" aria-label="AdView BD প্রচার ব্যানার"><img src="./adview-banner.webp" alt="AdView BD — বিজ্ঞাপন দেখুন, টাকা আয় করুন" fetchpriority="high" decoding="async"></section>
+<section class="adview-promo-banner" aria-label="AdView BD প্রচার ব্যানার"><img src="./adview-banner.webp" alt="AdView BD — বিজ্ঞাপন দেখুন, টাকা আয় করুন" fetchpriority="high" decoding="async" onerror="this.parentElement.hidden=true"></section>
 <main class="wrap">
 <section id="auth" class="card"><h2>অ্যাকাউন্টে প্রবেশ</h2><div class="tabs"><button id="loginTab" class="active">লগইন</button><button id="signupTab">নতুন অ্যাকাউন্ট</button></div>
 <div id="loginForm"><label>Gmail / ইমেইল অথবা মোবাইল নম্বর</label><input id="phone" type="text" autocomplete="username" placeholder="Gmail অথবা 01XXXXXXXXX"><label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password" placeholder="আপনার পাসওয়ার্ড"><button class="btn" id="loginBtn">লগইন করুন</button></div>
@@ -13,6 +13,9 @@
 <section id="app" class="hidden">
 <div class="tabs" id="nav"><button data-user-page="packages" class="active">প্যাকেজ</button><button data-user-page="ads">বিজ্ঞাপন দেখুন</button><button data-user-page="balance">আমার ব্যালেন্স</button><button data-user-page="withdraw">টাকা উত্তোলন</button><button data-user-page="id">আমার ID</button><button data-user-page="support">লাইভ সাপোর্ট</button><button data-user-page="more">অন্যান্য</button></div>
 <section id="viewerPage">
+<section id="homeDashboard" class="user-subpage active">
+<div class="card"><h2>স্বাগতম, AdView BD</h2><p class="hint">আপনার অ্যাকাউন্টের সংক্ষিপ্ত অবস্থা এখানে দেখুন। বিস্তারিত জানতে নিচের মেনু বেছে নিন।</p><div class="grid"><div class="stat"><span class="muted">আপনার প্যাকেজ</span><b id="homeSummaryPackage" style="font-size:16px">লোড হচ্ছে…</b></div><div class="stat"><span class="muted">উত্তোলনযোগ্য ব্যালেন্স</span><b id="homeSummaryBalance">৳0.00</b></div></div></div>
+</section>
 <div class="card"><h2>আপনার অ্যাকাউন্ট</h2><div class="row"><div><span class="hint">আপনার User ID</span><h2 id="publicUserId">লোড হচ্ছে…</h2></div><button class="btn secondary" id="copyPublicUserId" type="button">ID কপি করুন</button></div><div class="hint">সাপোর্টে যোগাযোগের সময় এই ID বলবেন।</div></div>
 <div class="card" id="supportCard"><h2>লাইভ সাপোর্ট</h2><p class="hint">পেমেন্ট, প্যাকেজ বা অ্যাকাউন্টের সমস্যা হলে এখানে লিখুন। আপনার User ID স্বয়ংক্রিয়ভাবে যুক্ত হবে।</p><div id="supportThread" class="ad" style="max-height:300px;overflow:auto">সাপোর্ট লোড হচ্ছে…</div><textarea id="supportText" rows="3" maxlength="4000" placeholder="আপনার সমস্যাটি লিখুন…"></textarea><button class="btn" id="sendSupport">মেসেজ পাঠান</button><div id="supportMsg" class="hint"></div></div>
 <div class="card"><h2>আপনার প্যাকেজ বেছে নিন</h2><p class="hint">একটি প্যাকেজ চালু করে বিজ্ঞাপন দেখা শুরু করুন। Free Package-এ আয় কম; আয় হবে কেবল যাচাইকৃত বিজ্ঞাপন দেখার ভিত্তিতে।</p><div id="homePackages" class="grid">প্যাকেজ লোড হচ্ছে…</div><div id="homePackageMsg"></div></div>
@@ -54,6 +57,7 @@ function showUserPage(name){
 function setupUserPages(){
  const root=$("viewerPage");
  if(root.dataset.pagesReady==="yes")return;
+ const home=root.querySelector("#homeDashboard");
  const cards=[...root.children].filter(el=>el.classList.contains("card"));
  const find=id=>cards.find(c=>c.id===id||c.querySelector("#"+id));
  const packageCard=find("homePackages");
@@ -78,16 +82,17 @@ function setupUserPages(){
  const used=new Set(groups.flatMap(g=>g.items.filter(Boolean)));
  groups[4].items.push(...cards.filter(c=>!used.has(c)));
  root.replaceChildren();
+ if(home)root.append(home);
  for(const group of groups){
   const page=document.createElement("section");
-  page.className="user-subpage"+(group.id==="packages"?" active":"");
+  page.className="user-subpage";
   page.dataset.subpage=group.id;
   const head=document.createElement("div");
   head.className="subpage-head";
   if(group.id!=="packages"){
    const back=document.createElement("button");
    back.type="button";back.className="subpage-back";back.setAttribute("aria-label","প্যাকেজে ফিরে যান");back.textContent="←";
-   back.onclick=()=>showUserPage("packages");head.append(back);
+   back.onclick=()=>showUserPage("home");head.append(back);
   }else{
    const spacer=document.createElement("span");spacer.style.width="42px";head.append(spacer);
   }
@@ -112,6 +117,7 @@ async function loadHomePackages(){
    const status=free?(trial?'<span class="pill">৩০ দিনের ফ্রি ট্রায়াল চালু</span>':'<span class="pill">ফ্রি ট্রায়াল শেষ / প্যাকেজ কিনুন</span>'):(active?'<span class="pill">আপনার বর্তমান প্যাকেজ</span>':(!p.is_active?'<span class="pill">এখনো চালু হয়নি</span>':(price>0?'<a class="btn" href="./packages.html?package='+encodeURIComponent(p.id)+'" style="display:inline-block;text-decoration:none">পেমেন্ট করুন</a>':'<span class="pill">দাম নির্ধারণাধীন</span>')));
    return '<div class="ad"><h3>'+safe(p.name)+'</h3><b>'+(free?"প্রথম ৩০ দিন ফ্রি":(price>0?"৳"+price.toFixed(2):"দাম নির্ধারণাধীন"))+'</b><p class="hint">'+(free?"নতুন অ্যাকাউন্টের দিন থেকে একটানা ৩০ দিন ব্যবহার করা যাবে।":"যাচাইকৃত বিজ্ঞাপনপ্রতি সর্বোচ্চ "+money(p.reward_per_verified_ad_bdt))+'<br>দৈনিক বিজ্ঞাপন সীমা: '+p.daily_ad_limit+'</p>'+status+'</div>';
   }).join("")||"প্যাকেজ এখনো চালু নেই।";
+  $("homeSummaryPackage").textContent=currentPkg?.name||(trial?"Free Package":"কোনো প্যাকেজ চালু নেই");
   if(trial?.expires_at)msg("homePackageMsg","আপনার ৩০ দিনের ফ্রি ব্যবহার চালু আছে। শেষ হবে: "+new Date(trial.expires_at).toLocaleString("bn-BD"));
   else if((subs||[]).some(x=>x.expires_at&&new Date(x.expires_at).getTime()<=now))msg("homePackageMsg","আপনার ফ্রি প্যাকেজের ৩০ দিন শেষ হয়েছে। আবার ব্যবহার করতে প্যাকেজ কিনুন।");
  }catch(e){box.textContent="প্যাকেজ লোড হয়নি: "+e.message}
@@ -164,7 +170,7 @@ async function loadViewer(){
   $("homePackages").innerHTML=rows.map(p=>{const free=p.code==="free",active=currentPkg?.code===p.code,price=Number(p.price_bdt),status=free?(trial?'<span class="pill">৩০ দিনের ফ্রি ট্রায়াল চালু</span>':'<span class="pill">ফ্রি ট্রায়াল শেষ / প্যাকেজ কিনুন</span>'):(active?'<span class="pill">আপনার বর্তমান প্যাকেজ</span>':(!p.is_active?'<span class="pill">এখনো চালু হয়নি</span>':(price>0?'<a class="btn" href="./packages.html?package='+encodeURIComponent(p.id)+'" style="display:inline-block;text-decoration:none">পেমেন্ট করুন</a>':'<span class="pill">দাম নির্ধারণাধীন</span>')));return '<div class="ad"><h3>'+safe(p.name)+'</h3><b>'+(free?"প্রথম ৩০ দিন ফ্রি":(price>0?"৳"+price.toFixed(2):"দাম নির্ধারণাধীন"))+'</b><p class="hint">'+(free?"নতুন অ্যাকাউন্টের দিন থেকে একটানা ৩০ দিন ব্যবহার করা যাবে।":"যাচাইকৃত বিজ্ঞাপনপ্রতি সর্বোচ্চ "+money(p.reward_per_verified_ad_bdt))+'<br>দৈনিক বিজ্ঞাপন সীমা: '+p.daily_ad_limit+'</p>'+status+'</div>'}).join("")||"প্যাকেজ এখনো চালু নেই。";
   if(trial?.expires_at)msg("homePackageMsg","আপনার ৩০ দিনের ফ্রি ব্যবহার চালু আছে। শেষ হবে: "+new Date(trial.expires_at).toLocaleString("bn-BD"));else if(subs.some(x=>x.expires_at&&new Date(x.expires_at).getTime()<=now))msg("homePackageMsg","আপনার ফ্রি প্যাকেজের ৩০ দিন শেষ হয়েছে। আবার ব্যবহার করতে প্যাকেজ কিনুন।");
   const profile=profileR.data;if(profileR.error)throw profileR.error;const code=profile?.referral_code||"";$("myReferralCode").textContent=code;$("myReferralLink").value=URL+"/functions/v1/adview-portal?ref="+encodeURIComponent(code);if(refCountR.error)throw refCountR.error;$("referralCount").textContent=String(refCountR.data||0);
-  $("available").textContent=money(walletR.data?.available_balance_bdt);$("pending").textContent=money(walletR.data?.pending_balance_bdt);setHeaderBalance(walletR.data?.available_balance_bdt);
+  $("available").textContent=money(walletR.data?.available_balance_bdt);$("pending").textContent=money(walletR.data?.pending_balance_bdt);setHeaderBalance(walletR.data?.available_balance_bdt);$("homeSummaryBalance").textContent=money(walletR.data?.available_balance_bdt);
 }catch(e){msg("walletMsg","অ্যাকাউন্টের কিছু তথ্য লোড হয়নি: "+e.message,true)}
  }
  async function loadMySupport(){

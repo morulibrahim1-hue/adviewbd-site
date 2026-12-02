@@ -29,7 +29,7 @@
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const URL="https://kvaelanllixuztefxpcf.supabase.co", KEY="sb_publishable_T6TEoxQJdm1sY-eu1qV54g_DOXXGdZ3";
-const db=createClient(URL,KEY);let user=null,session=null,company=null,pendingPhone=null;
+const db=createClient(URL,KEY);let user=null,session=null,company=null,pendingPhone=null,supportConversationId=null,supportChannel=null;
 const $=id=>document.getElementById(id), money=n=>"৳"+Number(n||0).toFixed(2);
 function msg(id,text,bad=false){$(id).innerHTML='<div class="msg '+(bad?'err':'')+'">'+String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</div>'}
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

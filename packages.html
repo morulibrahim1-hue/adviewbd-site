@@ -24,7 +24,7 @@ const db=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true}}
 const $=id=>document.getElementById(id),safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const logos={bkash:"https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/refs/heads/main/logos/png/bkash.png",nagad:"https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/refs/heads/main/logos/png/nagad.png",rocket:"https://raw.githubusercontent.com/mdmubarokhosin/Bd-MFS-Logo/refs/heads/main/logos/png/rocket.png",bank:"https://commons.wikimedia.org/wiki/Special:FilePath/Dutch-bangla-bank-ltd.svg"};
 const names={bkash:"বিকাশ",nagad:"নগদ",rocket:"রকেট",bank:"ডাচ্-বাংলা ব্যাংক"};
-let user=null,selected=null,packages=[],methods=[],purchaseChannel=null;
+let user=null,selected=null,packages=[],methods=[],selectedAccount=null,purchaseChannel=null;
 function msg(id,t,bad=false){$(id).innerHTML='<div class="msg '+(bad?'err':'')+'">'+safe(t)+'</div>'}
 async function loadUser(){
  const {data:{session}}=await db.auth.getSession();if(!session){$("who").textContent="প্রথমে মূল অ্যাপে লগইন করুন, তারপর এই পেজ খুলুন।";return}
@@ -49,10 +49,11 @@ function openPayment(packageId){
  $("paymentPanel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function showSelectedMethod(){
- const code=document.querySelector('input[name="method"]:checked')?.value,method=methods.find(x=>x.code===code);
- if(!method){$("selectedPayment").classList.add("hidden");return}
+ const id=document.querySelector('input[name="method"]:checked')?.value,method=methods.find(x=>x.id===id);
+ if(!method){selectedAccount=null;$("selectedPayment").classList.add("hidden");return}
+ selectedAccount=method;
  $("accountNumber").textContent=method.account_number||"";
- $("accountHolder").textContent=method.account_name?"অ্যাকাউন্টের নাম: "+method.account_name:"";
+ $("accountHolder").textContent=(names[method.provider_code]||method.display_name||"")+" · "+(method.account_name?"অ্যাকাউন্টের নাম: "+method.account_name:"");
  $("selectedPayment").classList.remove("hidden");
 }
 $("backPackages").onclick=()=>{$("paymentPanel").classList.add("hidden");$("packagePicker").classList.remove("hidden");$("packagePicker").scrollIntoView({behavior:"smooth",block:"start"})};
@@ -66,14 +67,14 @@ async function loadUserArea(){
  const p=await db.from("membership_packages").select("*").eq("is_active",true).gt("price_bdt",0).order("display_order");if(p.error)throw p.error;packages=p.data||[];
  $("packages").innerHTML=packages.length?packages.map(x=>'<div class="package"><h3>'+safe(x.name)+'</h3><b>৳'+Number(x.price_bdt).toFixed(2)+'</b><p class="muted">যাচাইকৃত বিজ্ঞাপনপ্রতি ৳'+Number(x.reward_per_verified_ad_bdt).toFixed(2)+'<br>দৈনিক বিজ্ঞাপন সীমা: '+x.daily_ad_limit+'</p><button class="btn" data-pkg="'+x.id+'">কিনুন · Buy Now</button></div>').join(""):"এখনো কোনো প্যাকেজ কেনার জন্য চালু করা হয়নি।";
  $("packages").querySelectorAll("[data-pkg]").forEach(b=>b.onclick=()=>openPayment(b.dataset.pkg));
- const m=await db.from("package_payment_methods").select("*").eq("is_active",true).not("account_number","is",null).order("display_order");if(m.error)throw m.error;methods=m.data||[];
- $("methods").innerHTML=methods.map((x,i)=>'<label class="pay"><input type="radio" name="method" value="'+x.code+'" '+(i===0?"checked":"")+'><img class="logo" src="'+safe(x.logo_url||logos[x.code])+'" alt="'+safe(names[x.code])+'"><span><b>'+safe(names[x.code]||x.display_name)+'</b></span></label>').join("")||"পেমেন্ট পদ্ধতি এখনো চালু হয়নি।";
+ const m=await db.from("package_payment_accounts").select("*").eq("is_active",true).not("account_number","is",null).order("display_order");if(m.error)throw m.error;methods=m.data||[];
+ $("methods").innerHTML=methods.map((x,i)=>'<label class="pay"><input type="radio" name="method" value="'+x.id+'" '+(i===0?"checked":"")+'><img class="logo" src="'+safe(x.logo_url||logos[x.provider_code])+'" alt="'+safe(names[x.provider_code])+'"><span><b>'+safe(names[x.provider_code]||x.display_name)+'</b><br><small>'+safe(x.account_number)+'</small></span></label>').join("")||"পেমেন্ট পদ্ধতি এখনো চালু হয়নি।";
  $("methods").querySelectorAll('input[name="method"]').forEach(r=>r.onchange=showSelectedMethod);
  if(methods.length)showSelectedMethod();
  const r=await db.from("package_purchase_requests").select("id,package_price_bdt,payment_method,sender_number,transaction_id,status,requested_at,admin_note,membership_packages(name)").eq("user_id",user.id).order("requested_at",{ascending:false});if(r.error)throw r.error;
  $("myrequests").innerHTML=r.data?.length?r.data.map(x=>'<div class="item"><b>'+safe(x.membership_packages?.name||"প্যাকেজ")+'</b> · ৳'+x.package_price_bdt+'<p>'+safe(names[x.payment_method]||x.payment_method)+' · '+safe(x.transaction_id)+' · '+safe(x.sender_number)+'</p><span class="pill">'+({pending:"যাচাই অপেক্ষমাণ",approved:"অনুমোদিত",rejected:"প্রত্যাখ্যাত"}[x.status]||x.status)+'</span> '+safe(x.admin_note||"")+'</div>').join(""):"কোনো পেমেন্ট আবেদন নেই।";
  const requestedPackage=new URLSearchParams(location.search).get("package");if(requestedPackage&&packages.some(x=>x.id===requestedPackage)){openPayment(requestedPackage)}
 }
-$("submit").onclick=async()=>{try{if(!selected)throw Error("আগে একটি প্যাকেজ নির্বাচন করুন।");const method=document.querySelector('input[name="method"]:checked')?.value;if(!method)throw Error("একটি পেমেন্ট পদ্ধতি বাছুন।");const sender=$("sender").value.trim(),tx=$("txid").value.trim();if(sender.length<8)throw Error("যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন।");if(tx.length<4)throw Error("সঠিক Transaction ID দিন।");const {error}=await db.from("package_purchase_requests").insert({user_id:user.id,package_id:selected.id,package_price_bdt:selected.price_bdt,payment_method:method,sender_number:sender,transaction_id:tx});if(error)throw error;msg("paymsg","পেমেন্ট আবেদন জমা হয়েছে। Admin যাচাই করে অনুমোদন করলে প্যাকেজ চালু হবে।");$("sender").value="";$("txid").value="";await loadUserArea()}catch(e){msg("paymsg",e.message,true)}};
+$("submit").onclick=async()=>{try{if(!selected)throw Error("আগে একটি প্যাকেজ নির্বাচন করুন।");const accountId=document.querySelector('input[name="method"]:checked')?.value,account=methods.find(x=>x.id===accountId);if(!account)throw Error("একটি সক্রিয় পেমেন্ট নম্বর বাছুন।");const sender=$("sender").value.trim(),tx=$("txid").value.trim();if(sender.length<8)throw Error("যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন।");if(tx.length<4)throw Error("সঠিক Transaction ID দিন।");const {error}=await db.from("package_purchase_requests").insert({user_id:user.id,package_id:selected.id,package_price_bdt:selected.price_bdt,payment_method:account.provider_code,receiving_payment_account_id:account.id,sender_number:sender,transaction_id:tx});if(error)throw error;msg("paymsg","পেমেন্ট আবেদন জমা হয়েছে। Admin যাচাই করে অনুমোদন করলে প্যাকেজ চালু হবে।");$("sender").value="";$("txid").value="";await loadUserArea()}catch(e){msg("paymsg",e.message,true)}};
 loadUser().catch(e=>msg("topmsg",e.message,true));
 </script></body></html>

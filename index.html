@@ -128,7 +128,7 @@ function setupUserPages(){
  document.querySelectorAll("#viewerPage .user-subpage").forEach(p=>p.classList.toggle("active",p.dataset.subpage==="packages"));
  document.querySelectorAll("#nav button[data-user-page]").forEach(b=>b.classList.toggle("active",b.dataset.userPage==="packages"));
 }
-async function boot(){if(!session||!user)return;$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");const who=$("who"),roleText=$("roleText");if(who)who.textContent=user.user_metadata?.display_name||user.phone||user.email||"ব্যবহারকারী";if(roleText)roleText.textContent=user.app_metadata?.role==="admin"?"অ্যাডমিন":"সাধারণ ব্যবহারকারী";setupUserPages();setupAdsRealtime();await Promise.all([loadViewer(),loadMySupport()])}
+async function boot(){if(!session||!user)return;$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");const who=$("who"),roleText=$("roleText");if(who)who.textContent=user.user_metadata?.display_name||user.phone||user.email||"ব্যবহারকারী";if(roleText)roleText.textContent=user.app_metadata?.role==="admin"?"অ্যাডমিন":"সাধারণ ব্যবহারকারী";setupUserPages();setupAdsRealtime();loadAds();await Promise.all([loadViewer(),loadMySupport()])}
 const REFERRAL_SITE="https://morulibrahim1-hue.github.io/adviewbd-site/";
 function referralUrl(){const code=$("myReferralCode").textContent.trim();if(!code||code==="লোড হচ্ছে…")throw Error("রেফারেল কোড এখনো লোড হয়নি।");return REFERRAL_SITE+"?ref="+encodeURIComponent(code)}
 async function loadReferral(){try{const [profileResult,countResult]=await Promise.all([db.from("profiles").select("referral_code").eq("id",user.id).single(),db.rpc("get_my_referral_count")]);const {data:p,error}=profileResult;if(error)throw error;const {data:count,error:ce}=countResult;if(ce)throw ce;const code=p.referral_code||"";const link=REFERRAL_SITE+"?ref="+encodeURIComponent(code);$("myReferralCode").textContent=code;$("myReferralLink").value=link;$("referralCount").textContent=String(count||0)}catch(e){$("referralMsg").textContent="রেফারেল তথ্য লোড হয়নি: "+e.message}}
@@ -180,7 +180,8 @@ function setupAdsRealtime(){
   .subscribe();
 }
 async function loadViewer(){
- await loadAds();
+ if(window.__adviewViewerLoading)return;
+ window.__adviewViewerLoading=true;
  try{
   const [pidR,packagesR,subsR,profileR,refCountR,walletR,txR]=await Promise.all([
    db.rpc("get_my_adview_public_id"),
@@ -201,6 +202,7 @@ async function loadViewer(){
   const profile=profileR.data;const code=profile?.referral_code||"";$("myReferralCode").textContent=code;$("myReferralLink").value=URL+"/functions/v1/adview-portal?ref="+encodeURIComponent(code);$("referralCount").textContent=String(refCountR.data||0);
   $("available").textContent=money(walletR.data?.available_balance_bdt);$("pending").textContent=money(walletR.data?.pending_balance_bdt);setHeaderBalance(walletR.data?.available_balance_bdt);$("homeSummaryBalance").textContent=money(walletR.data?.available_balance_bdt);
 }catch(e){msg("walletMsg","অ্যাকাউন্টের কিছু তথ্য লোড হয়নি: "+e.message,true)}
+ finally{window.__adviewViewerLoading=false;}
  }
  async function loadMySupport(){
  try{

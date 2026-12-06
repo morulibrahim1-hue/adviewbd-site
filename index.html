@@ -25,7 +25,14 @@ html{scroll-behavior:auto!important;overflow-anchor:none}body{overflow-anchor:no
 #logout{grid-column:1/-1;grid-row:2;justify-self:start;min-height:38px}
 }
 #viewerPage{overflow-anchor:none}#viewerPage .user-subpage{overflow-anchor:none}
-</style><meta name="adview-user-build" id="header-wallet-visibility-fix" content="2026-12-07-bengali-text-layout-05">
+
+/* Emergency layout correction: never inject icons into Bengali words or duplicate nav icons. */
+#nav button[data-user-page]::before{content:none!important;display:none!important}
+.feature-identity-icon,.adview-feature-tag::before{display:none!important;content:none!important}
+.feature-identity,.adview-feature-tag{display:inline!important;white-space:normal!important;padding:0!important;background:transparent!important}
+#nav button[data-user-page]{display:flex;flex-wrap:nowrap;white-space:nowrap;gap:5px;min-width:0;line-height:1.35}
+#nav button[data-user-page]>*{min-width:0}
+</style><meta name="adview-user-build" id="header-wallet-visibility-fix" content="2026-12-07-bengali-layout-hotfix-06">
 </head><body><header><div class="wrap"><div class="header-top"><div><h1>AdView BD</h1><p>বিজ্ঞাপন দেখুন • যাচাইকৃত রিওয়ার্ড • স্বচ্ছ ক্যাম্পেইন রিপোর্ট</p></div><button id="logout" class="btn secondary hidden" type="button" style="background:#ffffff;color:#075b49;padding:8px 10px">লগআউট</button><button id="headerWallet" class="header-wallet hidden" type="button" aria-label="আমার ব্যালেন্স"><span class="wallet-icon">৳</span><span><small>আমার ব্যালেন্স</small><b id="headerBalance">৳০.০০</b></span></button></div></div></header>
 
 <main class="wrap">

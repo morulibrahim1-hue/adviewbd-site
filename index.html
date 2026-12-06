@@ -75,7 +75,7 @@ function setHeaderBalance(value){$("headerBalance").textContent=money(value);}
 function showUserPage(name){
  document.querySelectorAll("#viewerPage .user-subpage").forEach(p=>p.classList.toggle("active",p.dataset.subpage===name));
  document.querySelectorAll("#nav button[data-user-page]").forEach(b=>b.classList.toggle("active",b.dataset.userPage===name));
- window.scrollTo({top:0,behavior:"smooth"});
+ if(name!=="packages"||window.scrollY>0) window.scrollTo({top:0,behavior:"instant"});
 }
 function setupUserPages(){
  const root=$("viewerPage");
@@ -125,7 +125,8 @@ function setupUserPages(){
   root.append(page);
  }
  root.dataset.pagesReady="yes";
- showUserPage("packages");
+ document.querySelectorAll("#viewerPage .user-subpage").forEach(p=>p.classList.toggle("active",p.dataset.subpage==="packages"));
+ document.querySelectorAll("#nav button[data-user-page]").forEach(b=>b.classList.toggle("active",b.dataset.userPage==="packages"));
 }
 async function boot(){if(!session||!user)return;$("auth").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");const who=$("who"),roleText=$("roleText");if(who)who.textContent=user.user_metadata?.display_name||user.phone||user.email||"ব্যবহারকারী";if(roleText)roleText.textContent=user.app_metadata?.role==="admin"?"অ্যাডমিন":"সাধারণ ব্যবহারকারী";setupUserPages();setupAdsRealtime();await Promise.all([loadViewer(),loadMySupport()])}
 const REFERRAL_SITE="https://morulibrahim1-hue.github.io/adviewbd-site/";

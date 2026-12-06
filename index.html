@@ -26,10 +26,11 @@ html{scroll-behavior:auto!important;overflow-anchor:none}body{overflow-anchor:no
 }
 #viewerPage{overflow-anchor:none}#viewerPage .user-subpage{overflow-anchor:none}
 
-/* Emergency layout correction: never inject icons into Bengali words or duplicate nav icons. */
-#nav button[data-user-page]::before{content:none!important;display:none!important}
-.feature-identity-icon,.adview-feature-tag::before{display:none!important;content:none!important}
-.feature-identity,.adview-feature-tag{display:inline!important;white-space:normal!important;padding:0!important;background:transparent!important}
+/* Restore separate navigation and feature icons without inserting them inside Bengali text. */
+#nav button[data-user-page]::before{content:attr(data-feature-icon);display:inline-grid;place-items:center;flex:0 0 auto;font-size:18px;line-height:1}
+.feature-identity{display:inline-flex!important;align-items:center;gap:.28em;white-space:normal!important}
+.feature-identity .feature-identity-icon{display:inline-grid!important;flex:0 0 auto}
+.adview-feature-tag::before{display:none!important;content:none!important}
 #nav button[data-user-page]{display:flex;flex-wrap:nowrap;white-space:nowrap;gap:5px;min-width:0;line-height:1.35}
 #nav button[data-user-page]>*{min-width:0}
 </style><meta name="adview-user-build" id="header-wallet-visibility-fix" content="2026-12-07-bengali-layout-hotfix-06">

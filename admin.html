@@ -6,7 +6,7 @@
 /* AdView BD Admin feature identity colors */
 .nav button[data-tab="overview"]{--feature:#2476cf}.nav button[data-tab="companies"]{--feature:#15966b}.nav button[data-tab="campaigns"]{--feature:#8b6ac8}.nav button[data-tab="ads"]{--feature:#ed8a22}.nav button[data-tab="profiles"]{--feature:#0c9da5}.nav button[data-tab="locked_accounts"]{--feature:#d45a91}.nav button[data-tab="withdrawal_requests"]{--feature:#2476cf}.nav button[data-tab="package_purchase_requests"]{--feature:#d69b19}.nav button[data-tab="support"]{--feature:#0c9da5}.nav button[data-tab="ad_events"]{--feature:#15966b}.nav button[data-tab="campaign_daily_reports"]{--feature:#687785}.nav button[data-tab="admin_audit_logs"]{--feature:#8b6ac8}.nav button[data-tab]{border-color:color-mix(in srgb,var(--feature) 30%,white);background:color-mix(in srgb,var(--feature) 9%,white);color:var(--feature)}.nav button[data-tab].active{background:var(--feature);color:white;border-color:var(--feature)}.adview-package-card,.pkg-silver,.pkg-golden,.pkg-platinum,.pkg-diamond{border:1px solid var(--pkg-color)!important;background:color-mix(in srgb,var(--pkg-color) 10%,white)!important;border-radius:13px;padding:12px}
 </style><!-- ADVIEW_ADMIN_BUILD:2026-11-23-01 -->
-<meta name="adview-admin-build" content="2026-12-03-readable-admin-logs-01">
+<meta name="adview-admin-build" content="2026-12-07-bengali-text-render-fix-02">
 </head><body>
 <header><div class="wrap"><strong>AdView BD — ADMIN</strong><small>নিরাপদ প্রশাসনিক প্যানেল</small></div></header>
 <main class="wrap">
@@ -252,20 +252,7 @@ adminCheck();
 .fi-platinum{color:#0369a1;background:#e0f2fe}.fi-platinum .feature-identity-icon{background:#bae6fd}
 </style>
 <script id="adview-feature-identity-script">
-(()=>{const rules=[
-[/বিজ্ঞাপন\s*দেখুন|বিজ্ঞাপন\s*ব্যবস্থাপনা|বিজ্ঞাপন|Ads?|Campaigns?/i,"📢","ads"],
-[/ব্যালেন্স|ওয়ালেট|ওয়ালেট|Wallet|Balance/i,"💰","wallet"],
-[/উত্তোলন|উইথড্র|Withdrawal|Withdraw/i,"🏦","withdraw"],
-[/প্যাকেজ|Packages?/i,"💎","package"],
-[/রেফার|রেফারেল|Referral/i,"🤝","referral"],
-[/সাপোর্ট|সহায়তা|সহায়তা|Support|Help/i,"🎧","support"],
-[/প্রোফাইল|ব্যবহারকারী|ইউজার|User|Profile/i,"👤","profile"],
-[/Silver|সিলভার/i,"🥈","silver"],
-[/Golden|Gold|গোল্ডেন|গোল্ড/i,"🥇","gold"],
-[/Platinum|প্লাটিনাম/i,"💠","platinum"]
-];
-const skip=new Set(["SCRIPT","STYLE","TEXTAREA","INPUT","OPTION","CODE","PRE","NOSCRIPT"]);
-function decorate(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){if(!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;let p=n.parentElement;if(!p||skip.has(p.tagName)||p.closest(".feature-identity"))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT}});const nodes=[];while(w.nextNode())nodes.push(w.currentNode);for(const n of nodes){let s=n.nodeValue;const matches=[];for(const [re,icon,kind] of rules){re.lastIndex=0;let m;while((m=re.exec(s))!==null){matches.push({start:m.index,end:m.index+m[0].length,text:m[0],icon,kind});if(!re.global)break}}matches.sort((a,b)=>a.start-b.start||b.end-a.end);let out=document.createDocumentFragment(),pos=0;for(const m of matches){if(m.start<pos)continue;out.append(document.createTextNode(s.slice(pos,m.start)));const span=document.createElement("span");span.className="feature-identity fi-"+m.kind;const ico=document.createElement("span");ico.className="feature-identity-icon";ico.setAttribute("aria-hidden","true");ico.textContent=m.icon;span.append(ico,document.createTextNode(m.text));out.append(span);pos=m.end}if(pos){out.append(document.createTextNode(s.slice(pos)));n.replaceWith(out)}}}
-function run(){decorate(document.body)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&!n.closest?.(".feature-identity"))decorate(n)}).observe(document.documentElement,{childList:true,subtree:true});})();
+// Do not split Bengali words by inserting inline icon elements into text nodes.
+// Navigation icons are added separately to their own buttons above.
 </script>
 </body></html>

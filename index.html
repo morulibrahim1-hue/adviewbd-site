@@ -200,7 +200,11 @@ async function loadViewer(){
   $("transactions").innerHTML=txRows.length?txRows.map(t=>'<div class="ad"><b>'+safe(t.description||t.transaction_type||"লেনদেন")+'</b><div class="hint">'+safe(t.status||"")+(t.created_at?" · "+safe(new Date(t.created_at).toLocaleString("bn-BD")):"")+'</div><b>'+money(t.amount_bdt)+'</b></div>').join(""):"এখনো কোনো লেনদেন নেই।";
   $("homePackages").innerHTML=rows.map(p=>{const active=currentPkg?.code===p.code,price=Number(p.price_bdt),status=active?'<span class="pill">আপনার বর্তমান প্যাকেজ</span>':(!p.is_active?'<span class="pill">এখনো চালু হয়নি</span>':(price>0?'<a class="btn" href="./packages.html?package='+encodeURIComponent(p.id)+'" style="display:inline-block;text-decoration:none">পেমেন্ট করুন</a>':'<span class="pill">দাম নির্ধারণাধীন</span>'));return '<div class="ad"><h3>'+safe(p.name)+'</h3><b>'+(price>0?"৳"+price.toFixed(2):"দাম নির্ধারণাধীন") +'</b><p class="hint">যাচাইকৃত বিজ্ঞাপনপ্রতি সর্বোচ্চ '+money(p.reward_per_verified_ad_bdt)+'<br>দৈনিক বিজ্ঞাপন সীমা: '+p.daily_ad_limit+'</p>'+status+'</div>'}).join("")||"প্যাকেজ এখনো চালু নেই।";
   const profile=profileR.data;const code=profile?.referral_code||"";$("myReferralCode").textContent=code;$("myReferralLink").value=URL+"/functions/v1/adview-portal?ref="+encodeURIComponent(code);$("referralCount").textContent=String(refCountR.data||0);
-  $("available").textContent=money(walletR.data?.available_balance_bdt);$("pending").textContent=money(walletR.data?.pending_balance_bdt);setHeaderBalance(walletR.data?.available_balance_bdt);$("homeSummaryBalance").textContent=money(walletR.data?.available_balance_bdt);
+  // Keep the last confirmed wallet values if the wallet row is temporarily missing.
+  if(walletR.data){
+   const available=Number(walletR.data.available_balance_bdt??0),pending=Number(walletR.data.pending_balance_bdt??0);
+   $("available").textContent=money(available);$("pending").textContent=money(pending);setHeaderBalance(available);$("homeSummaryBalance").textContent=money(available);
+  }
 }catch(e){msg("walletMsg","অ্যাকাউন্টের কিছু তথ্য লোড হয়নি: "+e.message,true)}
  finally{window.__adviewViewerLoading=false;}
  }

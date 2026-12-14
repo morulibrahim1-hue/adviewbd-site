@@ -11,7 +11,7 @@
 <header><div class="wrap"><strong>AdView BD — ADMIN</strong><small>নিরাপদ প্রশাসনিক প্যানেল</small></div></header>
 <main class="wrap">
 <section id="maintenance" class="panel hidden"><h2>অ্যাডমিন লগইন সাময়িক বন্ধ</h2><p class="muted">অ্যাডমিন লগইন সুবিধা আপাতত বন্ধ রাখা হয়েছে। পরে লগইন ব্যবস্থা ঠিক করে আবার চালু করা হবে।</p></section>
-<section id="auth" class="panel hidden"><h2>অ্যাডমিন লগইন</h2><p class="muted">শুধু অনুমোদিত অ্যাডমিন অ্যাকাউন্ট প্রবেশ করতে পারবে।</p>
+<section id="auth" class="panel"><h2>অ্যাডমিন লগইন</h2><p class="muted">শুধু অনুমোদিত অ্যাডমিন অ্যাকাউন্ট প্রবেশ করতে পারবে।</p>
 <div class="field"><label>ইমেইল</label><input id="email" type="email" autocomplete="username" placeholder="morulibrahim1@gmail.com"></div>
 <div class="field"><label>পাসওয়ার্ড</label><input id="password" type="password" autocomplete="current-password" minlength="8"></div>
 <div class="row"><button class="btn" id="login">লগইন</button><button class="btn alt" id="signup">প্রথম অ্যাডমিন অ্যাকাউন্ট তৈরি</button></div><div class="row" style="margin-top:10px"><button class="btn alt" id="forgot">পাসওয়ার্ড ভুলে গেছেন?</button><button class="btn alt" id="resend">যাচাইকরণ ইমেইল আবার পাঠান</button></div>
@@ -221,7 +221,8 @@ async function reviewPackagePurchase(id,status){
 async function changeStatus(tab,id,value){if(tab==='withdrawal_requests'&&(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))){msg('appmsg','বৈধ Withdrawal Request ID পাওয়া যায়নি। তালিকা রিফ্রেশ করুন; কোনো পরিবর্তন করা হয়নি।',true);return}if(!confirm('এই পরিবর্তনটি নিশ্চিত করবেন?'))return;if(tab==='withdrawal_requests'&&value==='paid'&&!confirm('টাকা কি সত্যিই বিকাশ/নগদ/রকেটে পাঠানো হয়েছে? টাকা না পাঠালে এখানে নিশ্চিত করবেন না।'))return;const kinds={companies:'company',campaigns:'campaign',ads:'ad',withdrawal_requests:'withdrawal'};const status=tab==='ads'?(value==='true'?'approved':'disabled'):value;const {error}=await supabase.functions.invoke('admin-ops',{body:{action:'review',kind:kinds[tab],id,status,note:'Updated from AdView BD Admin'}});if(error){msg('appmsg','পরিবর্তন ব্যর্থ: '+error.message,true);return}msg('appmsg','পরিবর্তন সফল হয়েছে।');await openTab(tab);await loadStats()}
 async function overview(){$('content').innerHTML='<h2>সিস্টেম সারাংশ</h2><p class="muted">বাস্তব ডেটাবেস রেকর্ডের ভিত্তিতে হিসাব।</p><div class="status">শুধু যাচাইকৃত বিজ্ঞাপন ভিউ সম্পন্ন হলে আয় গণনা হবে। এই প্যানেল থেকে কোনো ভুয়া ব্যালেন্স বা পেমেন্ট তৈরি করা হয় না।</div><div class="row" style="margin-top:12px"><button class="btn alt" id="refresh">রিফ্রেশ</button></div>'; $('refresh').onclick=async()=>{await loadStats();await overview()}}
 
-adminCheck();
+window.__adviewAdminReady=false;
+adminCheck().then(()=>{window.__adviewAdminReady=true}).catch(e=>{showAuth();msg('authmsg','অ্যাডমিন প্যানেল চালু হয়নি: '+(e?.message||e),true)});
 
 </script>
 <script>
@@ -246,5 +247,17 @@ adminCheck();
 <script id="adview-feature-identity-script">
 // Do not split Bengali words by inserting inline icon elements into text nodes.
 // Navigation icons are added separately to their own buttons above.
+</script>
+<script>
+/* Keep the installed Admin App from showing a blank screen if its module/CDN stalls. */
+setTimeout(()=>{
+ if(window.__adviewAdminReady)return;
+ const auth=document.getElementById('auth'),app=document.getElementById('app'),maintenance=document.getElementById('maintenance');
+ if(auth)auth.classList.remove('hidden');
+ if(app)app.classList.add('hidden');
+ if(maintenance)maintenance.classList.add('hidden');
+ const note=document.getElementById('authmsg');
+ if(note){note.textContent='অ্যাডমিন প্যানেলের স্ক্রিপ্ট বা সার্ভার সংযোগ লোড হতে দেরি হচ্ছে। ইন্টারনেট সংযোগ পরীক্ষা করে পেজটি আবার খুলুন।';note.className='status err';}
+},12000);
 </script>
 </body></html>

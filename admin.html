@@ -148,21 +148,13 @@ if(tab==='admin_audit_logs'){
  const keyNames={user_id:'ইউজার আইডি',package_id:'প্যাকেজ আইডি',note:'অ্যাডমিনের নোট',reason:'কারণ',amount_bdt:'টাকার পরিমাণ',status:'অবস্থা'};
  const shortId=v=>{const x=String(v??'');return x.length>18?x.slice(0,8)+'…'+x.slice(-4):x};
  const detailText=d=>{if(!d||typeof d!=='object')return 'অতিরিক্ত তথ্য নেই';const entries=Object.entries(d);if(!entries.length)return 'অতিরিক্ত তথ্য নেই';return entries.map(([k,v])=>'<div><b>'+safe(keyNames[k]||k.replaceAll('_',' '))+':</b> '+safe(typeof v==='object'?JSON.stringify(v):(['user_id','package_id'].includes(k)?shortId(v):v))+'</div>').join('')};
- $('records').innerHTML=data.map(row=>{const action=actionNames[row.action]||String(row.action||'অন্যান্য কার্যক্রম').replaceAll('_',' ');return '<article class="item"><strong>'+safe(action)+'</strong><p><b>কোন বিষয়ে:</b> '+safe(tableNames[row.target_table]||String(row.target_table||'').replaceAll('_',' '))+'<br><b>রেকর্ড নম্বর:</b> '+safe(shortId(row.target_id))+'<br><b>সময়:</b> '+safe(row.created_at?new Date(row.created_at).toLocaleString('bn-BD'):'—')+'</p><div class="muted">'+detailText(row.details)+'</div></article>'}).join('');
- return;
+ if(tab==='withdrawal_requests'){
+ $('records').innerHTML=data.map((row,index)=>{const validId=typeof row.id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(row.id);return '<article class="item"><strong>উত্তোলন আবেদন · '+safe(row.status||'—')+'</strong><p>'+c.cols.map(k=>'<b>'+safe(k)+':</b> '+safe(row[k])).join('<br>')+'</p>'+(validId?'<div class="row">'+c.actions.map(([v,l])=>'<button class="btn '+(v==='rejected'?'red':'alt')+'" data-withdrawal-index="'+index+'" data-value="'+v+'">'+l+'</button>').join('')+'</div>':'<div class="status err">বৈধ Request ID পাওয়া যায়নি। নিরাপত্তার জন্য কোনো পরিবর্তন করা যাবে না।</div>')+'</article>'}).join('');
+ $('records').querySelectorAll('button[data-withdrawal-index]').forEach(b=>b.onclick=()=>{const row=data[Number(b.dataset.withdrawalIndex)];if(!row||typeof row.id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(row.id)){msg('appmsg','বৈধ Request ID পাওয়া যায়নি। কোনো পরিবর্তন করা হয়নি।',true);return}changeStatus(tab,row.id,b.dataset.value)});
+}else{
+ $('records').innerHTML=data.map(row=>'<article class="item"><strong>'+safe(tab==='profiles'?String(row[c.cols[0]]??'').padStart(6,'0'):row[c.cols[0]])+'</strong><p>'+c.cols.slice(1).map(k=>'<b>'+safe(k)+':</b> '+safe(k==='campaigns'?((Array.isArray(row[k])?row[k][0]:row[k])?.title||'—'):row[k])).join('<br>')+'</p>'+(tab==='ads'?'<p><b>ক্যাম্পেইনের রিওয়ার্ড:</b> ৳'+safe((Array.isArray(row.campaigns)?row.campaigns[0]:row.campaigns)?.reward_per_view_bdt||'0.00')+' / যাচাইকৃত ভিউ<br><b>মোট ভিউ সেশন:</b> '+(adViewCounts[row.id]?.total||0)+'<br><b>যাচাইকৃত সম্পন্ন ভিউ:</b> '+(adViewCounts[row.id]?.verified||0)+'<br><b>বাতিল/সন্দেহজনক:</b> '+(adViewCounts[row.id]?.rejected||0)+'</p>':'')+(c.actions?'<div class="row">'+c.actions.map(([v,l])=>'<button class="btn '+(v==='rejected'||v==='suspended'?'red':'alt')+'" data-id="'+safe(row.id)+'" data-value="'+v+'">'+l+'</button>').join('')+'</div>':'')+'</article>').join('');
+ $('records').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>changeStatus(tab,b.dataset.id,b.dataset.value));
 }
-let adViewCounts={};
-if(tab==='ads'){
- const ids=data.map(x=>x.id);
- const [{data:sessions,error:sessionError},{data:events,error:eventError}]=await Promise.all([supabase.from('ad_view_sessions').select('ad_id').in('ad_id',ids),supabase.from('ad_events').select('ad_id,event_type,verification_status').in('ad_id',ids)]);
- if(sessionError||eventError){$('records').textContent='বিজ্ঞাপন ভিউয়ের হিসাব লোড হয়নি: '+(sessionError||eventError).message;return}
- for(const s of (sessions||[])){const k=s.ad_id;(adViewCounts[k]??={total:0,verified:0,rejected:0});adViewCounts[k].total++}
- for(const ev of (events||[])){const k=ev.ad_id;(adViewCounts[k]??={total:0,verified:0,rejected:0});if(ev.event_type==='completed'&&ev.verification_status==='verified')adViewCounts[k].verified++;if(ev.verification_status==='rejected'||ev.verification_status==='suspicious')adViewCounts[k].rejected++}
- $('content').insertAdjacentHTML('afterbegin','<p class="muted">মোট ভিউ ইভেন্ট, যাচাইকৃত ভিউ ও বাতিল/সন্দেহজনক ভিউয়ের হিসাব।</p><button class="btn alt" id="refreshAdViews">ভিউ রিফ্রেশ</button>');
- $('refreshAdViews').onclick=()=>openTab('ads');
-}
-$('records').innerHTML=data.map(row=>'<article class="item"><strong>'+safe(tab==='profiles'?String(row[c.cols[0]]??'').padStart(6,'0'):row[c.cols[0]])+'</strong><p>'+c.cols.slice(1).map(k=>'<b>'+safe(k)+':</b> '+safe(k==='campaigns'?((Array.isArray(row[k])?row[k][0]:row[k])?.title||'—'):row[k])).join('<br>')+'</p>'+(tab==='ads'?'<p><b>ক্যাম্পেইনের রিওয়ার্ড:</b> ৳'+safe((Array.isArray(row.campaigns)?row.campaigns[0]:row.campaigns)?.reward_per_view_bdt||'0.00')+' / যাচাইকৃত ভিউ<br><b>মোট ভিউ সেশন:</b> '+(adViewCounts[row.id]?.total||0)+'<br><b>যাচাইকৃত সম্পন্ন ভিউ:</b> '+(adViewCounts[row.id]?.verified||0)+'<br><b>বাতিল/সন্দেহজনক:</b> '+(adViewCounts[row.id]?.rejected||0)+'</p>':'')+(c.actions?'<div class="row">'+c.actions.map(([v,l])=>'<button class="btn '+(v==='rejected'||v==='suspended'?'red':'alt')+'" data-id="'+safe(row.id)+'" data-value="'+v+'">'+l+'</button>').join('')+'</div>':'')+'</article>').join('');
-$('records').querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>changeStatus(tab,b.dataset.id,b.dataset.value));
 }
 
 let activeSupportId=null,adminSupportChannel=null;
